@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas of Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1c2333;
+    --parchment:#ede3c8;
+    --parchment-dark:#ddd0a8;
+    --seal:#7a2231;
+    --seal-dark:#5c1926;
+    --gold:#a9822f;
+    --line:#3d3226;
+    --panel-w: 380px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--ink);
+    font-family:'Spectral', serif;
+    color: var(--parchment);
+    overflow:hidden;
+  }
+
+  .site{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+  }
+
+  header{
+    padding: 22px 32px 14px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom: 1px solid rgba(169,130,47,0.35);
+    flex-shrink:0;
+  }
+
+  header .title{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:700;
+    font-size: 30px;
+    letter-spacing: 0.04em;
+    color: var(--parchment);
+  }
+
+  header .title small{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-top: 4px;
+  }
+
+  header .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: rgba(237,227,200,0.55);
+    text-align:right;
+    max-width: 220px;
+  }
+
+  main{
+    flex:1;
+    position:relative;
+    display:flex;
+    overflow:hidden;
+  }
+
+  .map-wrap{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 24px;
+    position:relative;
+  }
+
+  /* faint compass rose, corner accent */
+  .compass{
+    position:absolute;
+    bottom: 22px;
+    left: 32px;
+    width: 64px;
+    height: 64px;
+    opacity: 0.5;
+    pointer-events:none;
+  }
+
+  svg.map{
+    width: 100%;
+    height: 100%;
+    max-width: 900px;
+    max-height: 640px;
+  }
+
+  .facet{
+    stroke: var(--line);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease;
+    transform-origin: center;
+  }
+
+  .facet:hover{
+    filter: brightness(1.18);
+  }
+
+  .facet.active{
+    filter: brightness(1.28);
+    stroke: var(--gold);
+    stroke-width: 3.5;
+  }
+
+  .seal-mark{
+    pointer-events:none;
+  }
+
+  .seal-mark circle{
+    fill: var(--seal);
+    stroke: var(--parchment);
+    stroke-width: 1.2;
+  }
+
+  .facet-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    fill: var(--ink);
+    pointer-events:none;
+    text-anchor: middle;
+    letter-spacing: 0.03em;
+  }
+
+  /* side panel */
+  aside{
+    width: var(--panel-w);
+    flex-shrink:0;
+    background: var(--parchment);
+    color: var(--ink);
+    height: 100%;
+    transform: translateX(calc(var(--panel-w) + 20px));
+    transition: transform 0.35s cubic-bezier(.25,.8,.3,1);
+    border-left: 1px solid var(--gold);
+    overflow-y: auto;
+    position: relative;
+    box-shadow: -12px 0 40px rgba(0,0,0,0.35);
+  }
+
+  aside.open{
+    transform: translateX(0);
+  }
+
+  .panel-inner{
+    padding: 34px 30px 40px;
+  }
+
+  .panel-close{
+    position:absolute;
+    top: 18px;
+    right: 20px;
+    background:none;
+    border:none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--seal);
+    cursor:pointer;
+    text-transform: uppercase;
+  }
+
+  .panel-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--seal);
+    margin-bottom: 10px;
+  }
+
+  .panel-name{
+    font-family:'Cormorant Garamond', serif;
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 1.1;
+    margin: 0 0 6px;
+  }
+
+  .panel-system{
+    font-style: italic;
+    color: var(--line);
+    font-size: 14.5px;
+    margin: 0 0 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px dashed var(--gold);
+  }
+
+  .panel-doc-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .panel-doc{
+    font-size: 15.5px;
+    line-height: 1.65;
+    white-space: pre-line;
+  }
+
+  .panel-doc::first-letter{
+    font-family:'Cormorant Garamond', serif;
+    font-size: 2.4em;
+    font-weight: 700;
+    float:left;
+    line-height: 0.8;
+    padding-right: 6px;
+    color: var(--seal);
+  }
+
+  .placeholder-note{
+    margin-top: 26px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: rgba(60,50,38,0.55);
+    border-top: 1px solid rgba(169,130,47,0.4);
+    padding-top: 14px;
+  }
+
+  .empty-state{
+    padding: 40px 30px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: rgba(60,50,38,0.6);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 760px){
+    :root{ --panel-w: 100vw; }
+    header{ flex-direction:column; gap:6px; }
+    header .hint{ text-align:left; max-width:none; }
+    aside{ border-left:none; }
+  }
+</style>
+</head>
+<body>
+<div class="site">
+
+  <header>
+    <div class="title">Atlas of Orders<small>a mosaic of constitutions</small></div>
+    <div class="hint">click a facet to open<br>its founding document</div>
+  </header>
+
+  <main>
+    <div class="map-wrap">
+      <svg class="map" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+
+        <!-- ============ EDIT ZONE: FACET SHAPES ============
+             Each <path class="facet"> is one nation.
+             data-id must match a key in the NATIONS object in the script below.
+             Coordinates form an irregular mosaic tiling a landmass silhouette.
+             To reshape: edit the "d" attribute points. Keep facets sharing
+             an edge with their neighbors so the mosaic reads as one landmass. -->
+
+        <path class="facet" data-id="veyranth" fill="#c9a13a"
+          d="M 120,180 L 260,110 L 340,150 L 300,260 L 190,290 Z" />
+
+        <path class="facet" data-id="oskarune" fill="#b8763f"
+          d="M 260,110 L 400,90 L 460,180 L 340,150 Z" />
+
+        <path class="facet" data-id="meridess" fill="#8f6a9e"
+          d="M 400,90 L 560,110 L 560,220 L 460,180 Z" />
+
+        <path class="facet" data-id="calfen" fill="#4f7d84"
+          d="M 560,110 L 680,160 L 660,270 L 560,220 Z" />
+
+        <path class="facet" data-id="threnholt" fill="#a3555a"
+          d="M 340,150 L 460,180 L 560,220 L 500,340 L 380,330 L 300,260 Z" />
+
+        <path class="facet" data-id="isbenn" fill="#5f8a5b"
+          d="M 560,220 L 660,270 L 610,400 L 500,340 Z" />
+
+        <path class="facet" data-id="dravonne" fill="#7a5b8f"
+          d="M 190,290 L 300,260 L 380,330 L 340,430 L 220,420 L 150,360 Z" />
+
+        <path class="facet" data-id="wrenholm" fill="#c07c3e"
+          d="M 380,330 L 500,340 L 610,400 L 540,480 L 400,470 L 340,430 Z" />
+
+        <!-- capital / seal markers, one per facet, roughly centered -->
+        <g class="seal-mark"><circle cx="230" cy="200" r="6"/></g>
+        <g class="seal-mark"><circle cx="375" cy="140" r="6"/></g>
+        <g class="seal-mark"><circle cx="485" cy="150" r="6"/></g>
+        <g class="seal-mark"><circle cx="620" cy="190" r="6"/></g>
+        <g class="seal-mark"><circle cx="430" cy="255" r="6"/></g>
+        <g class="seal-mark"><circle cx="595" cy="300" r="6"/></g>
+        <g class="seal-mark"><circle cx="270" cy="345" r="6"/></g>
+        <g class="seal-mark"><circle cx="460" cy="400" r="6"/></g>
+
+        <!-- ============ END EDIT ZONE ============ -->
+
+      </svg>
+
+      <svg class="compass" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#a9822f" stroke-width="1"/>
+        <line x1="50" y1="6" x2="50" y2="94" stroke="#a9822f" stroke-width="1"/>
+        <line x1="6" y1="50" x2="94" y2="50" stroke="#a9822f" stroke-width="1"/>
+        <path d="M50,10 L56,50 L50,90 L44,50 Z" fill="#a9822f" opacity="0.6"/>
+      </svg>
+    </div>
+
+    <aside id="panel">
+      <div class="empty-state" id="emptyState">
+        Select a facet on the map to read its founding constitution.
+      </div>
+    </aside>
+  </main>
+
+</div>
+
+<script>
+  // ============ EDIT ZONE: NATION DATA ============
+  // Replace name, system, and doc text for each nation. The "id" key
+  // must match the data-id on the corresponding <path class="facet"> above.
+  const NATIONS = {
+    veyranth: {
+      name: "Veyranth",
+      system: "Federal parliamentary republic — draws on Westminster convention layered over a written federal charter, echoing the tension between UK unwritten tradition and codified American federalism.",
+      doc: "We, the provinces of Veyranth, being bound neither by crown nor by singular capital, do ordain this Charter as the vessel of our common order. Sovereignty rests first in the provinces; the federal chamber holds only that authority expressly surrendered to it, and no more."
+    },
+    oskarune: {
+      name: "Oskarune",
+      system: "Constitutional monarchy with an entrenched bicameral legislature, modeled loosely on the Nordic constitutional monarchies.",
+      doc: "The Crown of Oskarune reigns but does not rule. All acts of state proceed from the Council of the Realm, and the sovereign's assent, though required, may never be the origin of law."
+    },
+    meridess: {
+      name: "Meridess",
+      system: "Civil law republic with a strong constitutional court, in the tradition of continental European codification.",
+      doc: "The Code of Meridess is the single source from which all judgment flows. Where the Code is silent, the Constitutional Bench alone may speak, and its speaking becomes Code."
+    },
+    calfen: {
+      name: "Calfen",
+      system: "Confederal city-league — a loose union of self-governing city-states bound by treaty rather than central constitution, recalling the Hanseatic League.",
+      doc: "No city of the League surrenders its law to another. This Compact binds only trade, defense, and the settling of disputes between us; all else remains the province of each hearth and harbor."
+    },
+    threnholt: {
+      name: "Threnholt",
+      system: "Theocratic constitutional order, where religious law and civil statute are formally interwoven rather than separated.",
+      doc: "Let it be recorded that the Temple and the Chamber speak with one voice in matters of the common order, and that no statute may stand which the Elders have not first read and blessed."
+    },
+    isbenn: {
+      name: "Isbenn",
+      system: "Presidential republic with strong separation of powers, in the American constitutional tradition.",
+      doc: "The powers of Isbenn are three, and none shall hold two. The President executes, the Assembly legislates, the Bench judges, and each stands as a wall against the ambition of the others."
+    },
+    dravonne: {
+      name: "Dravonne",
+      system: "Consensus-based council republic without a single head of state, inspired by Swiss collegial governance.",
+      doc: "No single hand shall hold the seal of Dravonne. The Council of Seven governs in rotation, and no decree of the Republic bears one name, but seven, or none."
+    },
+    wrenholm: {
+      name: "Wrenholm",
+      system: "Customary law confederation, where unwritten precedent and oral tradition carry constitutional weight alongside statute.",
+      doc: "What the elders have long held to be true needs no parchment to bind it. Wrenholm is governed as much by what is remembered as by what is written, and the two are not ranked one above the other."
+    }
+  };
+  // ============ END EDIT ZONE ============
+
+  const facets = document.querySelectorAll('.facet');
+  const panel = document.getElementById('panel');
+  const emptyState = document.getElementById('emptyState');
+
+  function renderPanel(id){
+    const n = NATIONS[id];
+    if(!n) return;
+
+    panel.innerHTML = `
+      <button class="panel-close" onclick="closePanel()">close ✕</button>
+      <div class="panel-inner">
+        <div class="panel-eyebrow">Founding Document</div>
+        <h2 class="panel-name">${n.name}</h2>
+        <p class="panel-system">${n.system}</p>
+        <div class="panel-doc-label">Excerpt</div>
+        <div class="panel-doc">${n.doc}</div>
+        <div class="placeholder-note">This is placeholder text. Edit the NATIONS object in index.html to swap in your actual constitutional-fiction drafts.</div>
+      </div>
+    `;
+    panel.classList.add('open');
+
+    facets.forEach(f => f.classList.remove('active'));
+    document.querySelector(\`.facet[data-id="\${id}"]\`).classList.add('active');
+  }
+
+  function closePanel(){
+    panel.classList.remove('open');
+    facets.forEach(f => f.classList.remove('active'));
+  }
+
+  facets.forEach(f => {
+    f.addEventListener('click', () => renderPanel(f.dataset.id));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') closePanel();
+  });
+</script>
+</body>
+</html>
